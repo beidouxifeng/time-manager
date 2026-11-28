@@ -19,6 +19,9 @@
   --line-2:#E1D4B4;
   --line-3:#E4D7B8;
   --line-4:#D4C6A5;
+  /* 时间网格线 / 列表分隔线：统一的半透明淡影，两套视图共用同一根线，
+     切换时分隔线不突变 */
+  --grid-line:rgba(0,0,0,.055);
   --chip:#FFFCF2;
   --chip-2:#FFFCF4;
   --hover:#FDF7EA;
@@ -49,6 +52,7 @@ body[data-theme="pastel"]{
   --line-2:#333B48;
   --line-3:#3A4350;
   --line-4:#4A5464;
+  --grid-line:rgba(255,255,255,.06);
   --chip:#262C37;
   --chip-2:#2D3440;
   --hover:#232834;
@@ -59,10 +63,6 @@ body[data-theme="pastel"]{
   --accent:#5B9BFF;
   --danger:#E06A8A;
   --on-ink:#14161B;
-}
-/* 深色主题下，时间网格线要从「黑线淡影」翻成「白线淡影」才看得见 */
-body[data-theme="pastel"] .cols{
-  background-image:repeating-linear-gradient(to bottom,rgba(255,255,255,.06) 0 1px,transparent 1px var(--hour-h));
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -140,13 +140,16 @@ button{cursor:pointer}
 .layout{display:flex;height:calc(100vh - var(--top,96px))}
 
 /* ---------- 网格 ---------- */
-.canvas{flex:1;overflow:auto;overflow-anchor:none;position:relative;min-width:0;background:var(--bg);padding-left:30px}
+/* 滚动条槽位恒定预留：时间块视图内容高、会出现纵向滑杆，列表视图可能不满一屏。
+   若不预留，滑杆出现/消失会让 .canvas 可用宽度变化，周视图内容整体左右拉伸、
+   日视图居中内容左右偏移。scrollbar-gutter:stable 让宽度恒定，切换视图零跳动 */
+.canvas{flex:1;overflow:auto;overflow-anchor:none;position:relative;min-width:0;background:var(--bg);padding-left:30px;scrollbar-gutter:stable}
 .canvas::-webkit-scrollbar{width:10px;height:10px}
 .canvas::-webkit-scrollbar-thumb{background:var(--line-3);border-radius:5px;border:3px solid #fff}
 .canvas::-webkit-scrollbar-thumb:hover{background:var(--line-4)}
 
-.grid{--hour-h:56px}
-.grid.v-day{--hour-h:64px;max-width:800px;margin:0 auto}
+.grid{--hour-h:44px}
+.grid.v-day{--hour-h:44px;max-width:667px;margin:0 auto}
 
 .grid-head{
   display:flex;position:sticky;top:0;z-index:20;background:var(--bg);
@@ -190,8 +193,7 @@ button{cursor:pointer}
 .grid .gh-day.sqz .gn{font-size:12.5px}
 .grid .gh-day.sqz .gx{font-size:13.5px}
 .grid .gh-day.sqz.narrow .gd{font-size:14px;letter-spacing:-.02em}
-.gh-day.is-today .gd,.gh-day.is-today .gn{color:var(--accent)}
-.gh-day.is-sel .gd,.gh-day.is-sel .gn{color:var(--accent)}
+.gh-day.is-today .gd,.gh-day.is-today .gn,.gh-day.is-sel .gd,.gh-day.is-sel .gn{color:var(--accent)}
 .gh-day.is-sel{border-bottom-color:var(--accent);border-bottom-width:3.5px;padding-bottom:7px}
 
 .grid-body{display:flex;position:relative;padding-top:13px}
@@ -213,7 +215,7 @@ button{cursor:pointer}
 }
 .cols{
   flex:1;display:flex;gap:18px;position:relative;min-width:0;
-  background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,.055) 0 1px,transparent 1px var(--hour-h));
+  background-image:repeating-linear-gradient(to bottom,var(--grid-line) 0 1px,transparent 1px var(--hour-h));
 }
 .day-col{
   flex:1;min-width:0;position:relative;
@@ -291,6 +293,7 @@ button{cursor:pointer}
   border-radius:50%;background:transparent;opacity:0;display:none;
   align-items:center;justify-content:center;
   transition:opacity .12s;
+  --chk-ring:rgba(255,255,255,.9);   /* 完成态外圈用白边划清边界 */
 }
 .blk[data-tall="1"] .chk{display:flex}
 .blk:hover .chk,.blk .chk.on{opacity:1}
@@ -307,20 +310,21 @@ button{cursor:pointer}
   transition:stroke .16s;
 }
 .chk:hover .chk-box{border-color:var(--ink);transform:scale(1.07)}
-/* 块底现在是满色，勾完的黑圆在深底上糊成一片，给它补一圈白边划清边界 */
+/* 完成态统一在这里：黑底 + 白勾，外圈描边色用变量承载——
+   时间块底是满色块，用白边划清边界；列表底是行底色，用同色圆盘挡住长标题 */
 .chk.on .chk-box{
   background:var(--ink);border-color:var(--ink);
-  box-shadow:0 0 0 1.5px rgba(255,255,255,.9);
+  box-shadow:0 0 0 1.5px var(--chk-ring, rgba(255,255,255,.9));
 }
 .chk.on path{stroke:#fff}
 /* 点下去那一下：圈弹一下，勾从左往右画出来 */
 .chk.anim .chk-box{animation:chkPop .42s cubic-bezier(.34,1.9,.5,1)}
 .chk.on.anim path{
-  stroke-dasharray:11;stroke-dashoffset:11;
-  animation:chkDraw .3s cubic-bezier(.22,.61,.36,1) .07s forwards;
+  stroke-dasharray:11;
+  animation:chkDraw .3s cubic-bezier(.22,.61,.36,1) .07s both;
 }
 @keyframes chkPop{0%{transform:scale(.62)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
-@keyframes chkDraw{to{stroke-dashoffset:0}}
+@keyframes chkDraw{from{stroke-dashoffset:11}to{stroke-dashoffset:0}}
 @keyframes strikeGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes inkStrike{to{text-decoration-color:currentColor}}
 @keyframes barFade{from{opacity:.85}to{opacity:0}}
@@ -332,52 +336,72 @@ button{cursor:pointer}
    模仿的是「一周七列、任务只占一个小色块、从上往下排队」的样子：
    没有时间轴、不按时间定位、块与块之间用一条浅横线隔开，
    空日期也照样画满横线，整屏看下来是一张有格的纸。 */
-.lv{display:none;padding:2px 12px 60px 0}
+.lv{display:none;padding:3px 0 60px 0}
 body.is-list .lv{display:block}
 body.is-list .grid{display:none}
 /* 日视图下和时间块视图一样居中、限宽；左侧留一个和时间轴等宽的占位槽，
    让胶囊列的左边界对齐时间块列，切换时内容不左右跳 */
-.lv.v-day{max-width:800px;margin:0 auto}
+.lv.v-day{max-width:667px;margin:0 auto}
 .lv-cols{display:flex;gap:var(--lvg,18px);align-items:flex-start;padding-left:66px}
-/* 列表 ⇄ 时间块：两套 DOM 互斥，动画只作用在「新出现」的那套上。
-   切到列表 = 列表内容从压扁态单向展开成正常胶囊（延续时间块被压成胶囊的错觉）；
-   切回时间块 = 时间块从压扁态单向展开。不压到底再弹回，一次到位 */
-.canvas.list-compress .lv{animation:listCompress .3s cubic-bezier(.45,0,.25,1)}
-.canvas.list-expand .grid{animation:listExpand .3s cubic-bezier(.45,0,.25,1)}
-@keyframes listCompress{
-  from{transform:scaleY(.25);transform-origin:top center;opacity:.35}
-  to{transform:scaleY(1);transform-origin:top center;opacity:1}
+/* 列表 ⇄ 时间块切换的 morph：每个任务从方块平滑变形到胶囊、并平移到目标位置。
+   浮层盖在画布上，指针穿透，动画期间真实内容先藏起来，结束再露出来。
+   morph 块是「纯外框」（不渲染文字）：文字在变形中不参与，到位后真实内容渐显，
+   避免字体粗细/字号在方块和胶囊之间突变造成的卡顿感。
+   描边宽度、内边距保持起始态恒定、不做过渡，只平移（left/top）、拉伸（width/height）、
+   变圆（border-radius）——这样背景框线不突变，视觉连贯 */
+.morph-layer{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;
 }
-@keyframes listExpand{
-  from{transform:scaleY(.25);transform-origin:top center;opacity:.35}
-  to{transform:scaleY(1);transform-origin:top center;opacity:1}
+.morph-blk{
+  position:fixed;pointer-events:none;overflow:hidden;
+  background:var(--c,#CFE4FF);
+  border:1.5px solid var(--ink);
+  box-sizing:border-box;
+  transition:left .34s cubic-bezier(.45,0,.25,1),top .34s cubic-bezier(.45,0,.25,1),
+             width .34s cubic-bezier(.45,0,.25,1),height .34s cubic-bezier(.45,0,.25,1),
+             border-radius .34s cubic-bezier(.45,0,.25,1);
 }
 
 .lv-col{flex:1;min-width:0}
+/* 列表头部完全复刻时间块 .gh-day 的几何：对齐方式、字号档位、字重都一致，
+   切换视图时顶部日期栏才真正纹丝不动 */
 .lv-head{
-  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
-  min-height:38px;padding:0 1px 7px;overflow:hidden;
+  display:flex;align-items:flex-end;justify-content:space-between;gap:8px;
+  min-height:42px;padding:0 1px 8px;overflow:hidden;
   border-bottom:2.5px solid var(--ink);
   position:sticky;top:0;z-index:6;background:var(--bg);
 }
 .lv-date{
-  font-size:var(--lvfd,16.5px);font-weight:800;letter-spacing:-.025em;color:var(--ink);
+  font-size:24px;font-weight:800;letter-spacing:-.03em;color:var(--ink);
   font-variant-numeric:tabular-nums;white-space:nowrap;
+  font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
 }
 .lv-dow{
-  font-size:calc(var(--lvfd,16.5px) * .76);font-weight:700;color:var(--ink-3);
-  letter-spacing:.02em;white-space:nowrap;
+  font-size:14px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap;
 }
-/* 列窄到日期＋星期排不下一条：星期先撤，日期留着 */
-.lv.narrow .lv-dow{display:none}
-.lv-col.is-today .lv-date,.lv-col.is-today .lv-dow{color:var(--accent)}
+/* 日视图：星期放大一档（对齐时间块 .grid.v-day .gn{19px}） */
+.lv.v-day .lv-dow{font-size:19px}
+/* 周视图：日期收一档、星期收一档（对齐 .grid.v-week） */
+.lv.v-week .lv-date{font-size:16.5px;letter-spacing:-.025em}
+.lv.v-week .lv-dow{font-size:12.5px}
+/* 列再窄一档：日期降到 14px，星期保留（对齐 .grid.v-week.narrow，不再隐藏星期） */
+.lv.v-week.narrow .lv-date{font-size:14px;letter-spacing:-.02em}
+/* 更窄：日期和星期上下两行，行高不变（对齐 .grid.tiny/.micro） */
+.lv.tiny .lv-head{flex-wrap:wrap;align-content:flex-end;row-gap:1px}
+.lv.tiny.v-week .lv-date{font-size:12.5px;letter-spacing:-.02em}
+.lv.tiny .lv-dow{font-size:11px;margin-left:auto}
+.lv.micro.v-week .lv-date{font-size:10.5px}
+.lv.micro .lv-dow{font-size:9.5px}
+.lv-col.is-today .lv-date,.lv-col.is-today .lv-dow,.lv-col.is-sel .lv-date,.lv-col.is-sel .lv-dow{color:var(--accent)}
 .lv-col.is-today .lv-head{border-bottom-color:var(--accent)}
+/* 选中列：日期/星期 accent 色、横线加粗（对齐时间块 .gh-day.is-sel） */
+.lv-col.is-sel .lv-head{border-bottom-color:var(--accent);border-bottom-width:3.5px;padding-bottom:7px}
 
 /* 一行 = 一条任务或一个空格子。
    行高直接用时间块视图的「每小时高度」，切视图时纵向节奏是同一个，不会一个松一个挤 */
 .lv-row{
   display:flex;align-items:center;gap:6px;
-  height:var(--lvrh,56px);padding:0 1px;border-bottom:1px solid var(--line-3);
+  height:var(--lvrh,56px);padding:0 1px;border-bottom:1px solid var(--grid-line);
   cursor:pointer;position:relative;
 }
 .lv-row[data-id]{cursor:grab}
@@ -394,9 +418,9 @@ body.is-list .grid{display:none}
   display:inline-flex;align-items:center;min-width:0;max-width:100%;
   height:var(--lvch,28px);
   padding:0 14px;border-radius:999px;background:var(--c,#EFA3E8);color:var(--on,#fff);
-  border:1.2px solid var(--ink);
+  border:1.5px solid var(--ink);
   user-select:none;
-  transition:opacity .16s,transform .14s,box-shadow .14s;
+  transition:opacity .16s,transform .14s,box-shadow .14s,margin-right .16s;
 }
 .lv-ct{
   display:block;min-width:0;font-style:normal;
@@ -404,6 +428,8 @@ body.is-list .grid{display:none}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .lv-row[data-id]:hover .lv-chip{transform:translateY(-.5px)}
+/* 完成圈要出现时，胶囊往左让出圈的位置，文字就不会被圈压住 */
+.lv-row:hover .lv-chip,.lv-row.done .lv-chip{margin-right:28px}
 .lv-chip.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(var(--ink-rgb),.5)}
 /* 划掉：胶囊退回近白，字压灰，一条深线穿过去 */
 .lv-row.done .lv-chip{
@@ -423,16 +449,17 @@ body.is-list .grid{display:none}
 /* 完成圈：平时藏着，鼠标移到这一行才出来；
    已完成的行不再常显——胶囊本身已经淡掉划掉了，再挂一个黑圈反而扎眼。
    它绝对定位压在行尾，底下一层和行底色同色的圆盘把胶囊挡开，
-   这样长标题不必为了给它让位而被截掉 */
+   这样长标题不必为了给它让位而被截掉。
+   完成态黑底白勾在全局 .chk.on 里，这里只管定位和尺寸这些真实差异 */
 .lv-row .chk{
-  position:absolute;right:-1px;top:50%;transform:translateY(-50%);
+  position:absolute;right:2px;top:50%;transform:translateY(-50%);
   display:flex;width:23px;height:23px;border-radius:50%;
   background:var(--hover);box-shadow:0 0 0 1.5px var(--hover);opacity:0;
+  --chk-ring:var(--hover);   /* 完成态外圈用行底色，把胶囊挡开 */
 }
-.lv-row:hover .chk{opacity:1}
+.lv-row:hover .chk,.lv-row .chk.on{opacity:1}
 .lv-row .chk-box{width:16px;height:16px;border-width:1.4px}
 .lv-row .chk svg{width:11px;height:11px}
-.lv-row .chk path{stroke:rgba(var(--ink-rgb),.32)}
 
 /* 拖动：手上那个胶囊浮起来跟着走，原位置留个淡影；
    落点用一条黑线标出来，插在哪两条之间一目了然 */
@@ -461,13 +488,20 @@ body.is-list .grid{display:none}
    每个元素带一个 --tpS = 上一档字号 / 本档字号，缩放从它开始长到 1，走位用 transform 不触发重排。 */
 @keyframes tpPop{from{transform:scale(var(--tpS,1))}to{transform:none}}
 .grid.pop-in .gh-day .gd,.grid.pop-in .gh-day .gn,.grid.pop-in .gh-day .gx,
-.grid.pop-in .blk .bt,.grid.pop-in .blk .bs{animation:tpPop .4s cubic-bezier(.45,0,.25,1)}
+.grid.pop-in .blk .bt,.grid.pop-in .blk .bs,
 .grid.pop-out .gh-day .gd,.grid.pop-out .gh-day .gn,.grid.pop-out .gh-day .gx,
 .grid.pop-out .blk .bt,.grid.pop-out .blk .bs{animation:tpPop .4s cubic-bezier(.45,0,.25,1)}
 .grid .gh-day .gd{transform-origin:left bottom}
 .grid .gh-day .gn,.grid .gh-day .gx{transform-origin:right bottom}
 .grid .blk .bt{transform-origin:left top}
 .grid .blk .bs{transform-origin:left bottom}
+/* 列表视图的字号缩放和时间块同一套：日期/星期带 --tpS，pop 时从上一档长到本档。
+   胶囊文字 .lv-ct 也带 --tpS（设在 .lv-chip 上继承下来），字号随列宽同步长 */
+.lv.pop-in .lv-date,.lv.pop-in .lv-dow,.lv.pop-in .lv-ct,
+.lv.pop-out .lv-date,.lv.pop-out .lv-dow,.lv.pop-out .lv-ct{animation:tpPop .4s cubic-bezier(.45,0,.25,1)}
+.lv .lv-date{transform-origin:left bottom}
+.lv .lv-dow{transform-origin:right bottom}
+.lv .lv-ct{transform-origin:left center}
 
 /* ---------- 右栏 ---------- */
 .pool{
@@ -494,7 +528,7 @@ body.is-list .grid{display:none}
   text-align:left;padding:0 13px;font-size:14.5px;color:var(--ink-3);
   background:transparent;transition:border-color .12s,color .12s,background .12s;
 }
-.pool-trigger:hover{border-color:var(--line-4);color:var(--ink);background:var(--chip)}
+.pool-trigger:hover,.cat-add:hover{border-color:var(--line-4);color:var(--ink);background:var(--chip)}
 .pool-editor{display:none}
 .pool-add.editing .pool-trigger{display:none}
 .pool-add.editing .pool-editor{display:block}
@@ -650,7 +684,6 @@ select.pop-field{
   font-size:13.5px;color:var(--ink-3);background:transparent;
   transition:border-color .12s,color .12s,background .12s;
 }
-.cat-add:hover{border-color:var(--line-4);color:var(--ink);background:var(--chip)}
 .pop-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
 .pop-foot .del{font-size:14px;color:var(--ink-3)}
 .pop-foot .del:hover{color:var(--danger)}
@@ -658,15 +691,6 @@ select.pop-field{
   height:32px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--on-ink);font-size:14px;
 }
 .pop-foot .save:hover{background:var(--ink-hover)}
-
-/* ---------- 导出（设置面板内） ---------- */
-.export-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
-.export-item{
-  height:34px;border-radius:9px;border:1px solid var(--line-2);background:var(--chip);
-  font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  transition:border-color .14s,color .14s,background .14s;
-}
-.export-item:hover{border-color:var(--line-4);color:var(--ink);background:var(--chip)}
 
 /* ---------- 拖动幽灵 ---------- */
 .ghost{
@@ -706,22 +730,18 @@ body.dragging,body.dragging *{user-select:none !important}
 .set-group{padding:15px 0;border-top:1px solid var(--line)}
 .set-group:first-child{border-top:none;padding-top:2px}
 .set-title{font-size:12.5px;color:var(--ink-3);letter-spacing:.06em;margin-bottom:11px}
-/* 主题选择：两张大色卡，点一下立即切换 */
+/* 主题选择：两个文字按钮，点一下立即切换 */
 .theme-row{display:flex;gap:9px}
 .theme-card{
-  flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;
-  padding:10px 6px 10px;border-radius:12px;border:1.5px solid var(--line-2);
+  flex:1;display:flex;align-items:center;justify-content:center;
+  height:38px;border-radius:10px;border:1.5px solid var(--line-2);
   background:var(--chip);cursor:pointer;transition:border-color .14s,box-shadow .14s,transform .1s;
 }
 .theme-card:hover{border-color:var(--line-4)}
-.theme-card.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.theme-card.on{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink) inset}
 .theme-card:active{transform:scale(.97)}
-.theme-swatch{width:100%;height:40px;border-radius:8px;border:1px solid var(--line-2)}
-.theme-swatch.sw-warm{background:linear-gradient(135deg,#FEF9EF 0%,#F6EDDC 50%,#3A2A18 50%,#E0402A 100%)}
-.theme-swatch.sw-pastel{background:
-  linear-gradient(135deg,#171A20 0%,#242933 48%,#5B9BFF 48%,#7FA6CF 100%)}
-.theme-name{font-size:13px;font-weight:600;color:var(--ink-2)}
-.theme-card.on .theme-name{color:var(--ink)}
+.theme-name{font-size:14px;font-weight:600;color:var(--ink-2)}
+.theme-card.on .theme-name{color:var(--ink);font-weight:700}
 .set-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
 .set-title-row .set-title{margin-bottom:0}
 .set-link{font-size:12.5px;color:var(--ink-3);padding:2px 0;letter-spacing:.02em}
@@ -751,44 +771,6 @@ body.dragging,body.dragging *{user-select:none !important}
 .set-btn.danger:hover{background:var(--hover-2)}
 .set-btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
 
-/* ---------- 打印 ---------- */
-.print-title{display:none}
-@media print{
-  html,body{height:auto;overflow:visible;background:#fff}
-  .topbar,.pool,.pop,.ghost,.sheet,.sheet-mask,.now-ghost{display:none !important}
-  .layout{display:block;height:auto}
-  .canvas{overflow:visible;height:auto;padding-left:0;background:#fff !important}
-  .grid{--hour-h:min(34px,calc(620px / var(--hours,18))) !important;max-width:none !important;margin:0 !important}
-  .grid.v-day{--hour-h:min(48px,calc(950px / var(--hours,18))) !important}
-  .grid.v-day{max-width:100% !important}
-  .grid.v-day .grid-head{display:none}
-  .grid-head{position:static}
-  .gh-day{border-bottom-width:2px}
-  .grid.v-week .gh-day .gd,.grid.v-day .gh-day .gd{font-size:15px}
-  .grid.v-week .gh-day .gn,.grid.v-day .gh-day .gn{font-size:11px}
-  .print-title{
-    display:block;font-size:15px;font-weight:700;padding:0 0 10px 54px;color:var(--ink);
-  }
-  .blk{cursor:default;background:#fff !important;border-color:rgba(0,0,0,.45) !important}
-  .blk .bt{font-size:9px;-webkit-line-clamp:2;color:var(--ink) !important}
-  .blk .bs{display:none}
-  .blk .chk{display:none !important}
-  .blk .rz{display:none}
-  .cols{background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,.13) 0 1px,transparent 1px var(--hour-h))}
-  .tick{color:var(--ink-2)}
-  /* 列表视图打印：行高跟着屏幕走（十二行正好铺满一页），胶囊换成描边省墨 */
-  .lv{padding:0;max-width:none}
-  .lv-cols{gap:9px}
-  .lv-head{position:static;min-height:0;break-inside:avoid}
-  .lv-row{break-inside:avoid;border-bottom:0.5pt solid var(--line-3)}
-  .lv-row .chk,.lv-row.is-empty::after{display:none !important}
-  .lv-chip{
-    background:#fff !important;color:var(--ink) !important;
-    border-color:rgba(0,0,0,.45) !important;
-  }
-  .lv-row.done .lv-chip{color:var(--ink-2) !important}
-  body.is-list .print-title{padding-left:0}
-}
 </style>
 </head>
 <body>
@@ -819,7 +801,6 @@ body.dragging,body.dragging *{user-select:none !important}
 
 <div class="layout">
   <section class="canvas" id="canvas">
-    <div class="print-title" id="printTitle"></div>
     <div class="grid" id="grid"></div>
     <div class="lv" id="listView"></div>
   </section>
@@ -881,12 +862,10 @@ body.dragging,body.dragging *{user-select:none !important}
       <div class="set-title">主题</div>
       <div class="theme-row">
         <button type="button" class="theme-card" data-theme="warm">
-          <span class="theme-swatch sw-warm"></span>
-          <span class="theme-name">奶油暖底</span>
+          <span class="theme-name">浅色</span>
         </button>
         <button type="button" class="theme-card" data-theme="pastel">
-          <span class="theme-swatch sw-pastel"></span>
-          <span class="theme-name">雾霾蓝粉</span>
+          <span class="theme-name">深色</span>
         </button>
       </div>
     </div>
@@ -898,12 +877,6 @@ body.dragging,body.dragging *{user-select:none !important}
           <select id="setStart"></select>
           <span class="dash">—</span>
           <select id="setEnd"></select>
-        </div>
-      </div>
-      <div class="set-row">
-        <span>每小时高度</span>
-        <div class="seg2" id="setHourH">
-          <button data-v="44">紧凑</button><button data-v="56">标准</button><button data-v="72">宽松</button>
         </div>
       </div>
     </div>
@@ -940,21 +913,6 @@ body.dragging,body.dragging *{user-select:none !important}
       <button class="cat-add" id="catAdd">＋ 添加分类</button>
     </div>
     <div class="set-group">
-      <div class="set-title">导出</div>
-      <div class="export-grid">
-        <button class="export-item" data-act="png-phone">图片 · 3:4</button>
-        <button class="export-item" data-act="png-a4">图片 · A4</button>
-        <button class="export-item" data-act="pdf">打印 / PDF</button>
-      </div>
-      <div class="set-row">
-        <span>数据备份</span>
-        <div class="set-pair">
-          <button class="set-btn" data-act="backup">导出</button>
-          <button class="set-btn" data-act="restore">导入</button>
-        </div>
-      </div>
-    </div>
-    <div class="set-group">
       <div class="set-title">数据</div>
       <div class="set-row">
         <span>恢复默认设置</span>
@@ -967,9 +925,6 @@ body.dragging,body.dragging *{user-select:none !important}
     </div>
   </div>
 </aside>
-
-<input type="file" id="fileInput" accept=".json" style="display:none">
-<style id="printPage"></style>
 
 <script>
 (function(){
@@ -1017,7 +972,7 @@ let catsCustom = false;
 const DEFAULT_PREFS = {
   start: 360,        /* 时间轴起点（分钟） */
   end: 1440,         /* 时间轴终点 */
-  hourH: 56,         /* 每小时高度 px */
+  hourH: 44,         /* 每小时高度 px（固定紧凑，设置项已移除） */
   step: 5,           /* 吸附步长（分钟） */
   weekStart: 1,      /* 0=周日 1=周一 */
   defCat: 'study',   /* 新建任务默认分类 */
@@ -1074,6 +1029,7 @@ function load(){
     if(p.view) state.view = p.view;
     if(typeof p.listMode === 'boolean') state.listMode = p.listMode;
     if(p.prefs) Object.keys(DEFAULT_PREFS).forEach(k => {
+      if(k === 'hourH') return;   /* 每小时高度已固定为紧凑，不再读旧存档 */
       if(p.prefs[k] !== undefined && p.prefs[k] !== null) prefs[k] = p.prefs[k];
     });
     if(localStorage.getItem(KEY_T) === null && COURSES.length){
@@ -1094,30 +1050,6 @@ function save(){
 }
 
 /* ============ 分类：名称与配色 ============ */
-function hex2hsl(hex){
-  let n = String(hex).replace('#','');
-  if(n.length === 3) n = n.split('').map(x => x + x).join('');
-  const r = parseInt(n.slice(0,2),16)/255, g = parseInt(n.slice(2,4),16)/255, b = parseInt(n.slice(4,6),16)/255;
-  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx + mn) / 2;
-  let h = 0, s = 0;
-  if(mx !== mn){
-    const d = mx - mn;
-    s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
-    if(mx === r) h = (g - b) / d + (g < b ? 6 : 0);
-    else if(mx === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    h *= 60;
-  }
-  return [h, s * 100, l * 100];
-}
-function hsl2hex(h, s, l){
-  h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
-  const k = n => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  const to = v => Math.round(clamp(v,0,1) * 255).toString(16).padStart(2,'0');
-  return '#' + to(f(0)) + to(f(8)) + to(f(4));
-}
 /* 深一档：与黑按比例混，纯色主色混完还是同一个色相，只是更沉得住 */
 function darker(hex, k){
   k = k === undefined ? .16 : k;
@@ -1289,7 +1221,6 @@ function render(){
   renderTop();
   if(state.listMode) renderList(); else renderGrid();
   renderStats();
-  renderPrint();
   save();
 }
 
@@ -1364,15 +1295,15 @@ function applyTheme(){
   document.body.dataset.theme = th;
   curInk = THEME_INK[th];
   inkColor = curInk.ink;
-  if(!catsCustom){
-    const pal = THEME_CATS[th];
-    CATS.forEach(c => {
-      const col = pal[c.k];
-      if(!col) return;
-      c.c = col; c.d = darker(col); c.on = inkOn(col);
-    });
-    saveCats();
-  }
+  /* 分类色跟着主题走：浅色用高饱和、深色用低饱和雾霾色。
+     只要切主题就整体换成对应色板，这样浅/深两套配色永远自洽 */
+  const pal = THEME_CATS[th];
+  CATS.forEach(c => {
+    const col = pal[c.k];
+    if(!col) return;
+    c.c = col; c.d = darker(col); c.on = inkOn(col);
+  });
+  saveCats();
 }
 
 /* 重叠任务并排：按重叠簇分配泳道 */
@@ -1459,7 +1390,7 @@ function renderGrid(){
       ticks += '<div class="now-ghost" style="top:' + ((nm - START) / 60 * prefs.hourH).toFixed(1) + 'px" title="现在 ' + fmt(nm) + '">' +
         '<svg width="16" height="18" viewBox="0 0 16 18" fill="none">' +
         '<path d="M2 16V7a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" fill="' + inkColor + '" stroke="' + inkColor + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-        '<circle cx="5.9" cy="7.4" r="1" fill="#fff"/><circle cx="10.1" cy="7.4" r="1" fill="#fff"/>' +
+        '<circle cx="5.9" cy="7.4" r="1" fill="' + curInk.bg + '"/><circle cx="10.1" cy="7.4" r="1" fill="' + curInk.bg + '"/>' +
         '</svg></div>';
     }
   }
@@ -1512,7 +1443,7 @@ function renderGrid(){
 
 /* ============ 列表视图 ============ */
 /* 一行一条任务：胶囊只取文字的宽度，左边一列排下来，行与行之间靠那条细线分开 */
-function lvRow(t, d){
+function lvRow(t, d, chipTp){
   const c = CATMAP[t.cat] || CATMAP.other;
   const done = isDone(t, d);
   const sel = t.id === state.editId ? ' sel' : '';
@@ -1520,75 +1451,103 @@ function lvRow(t, d){
   return '<div class="lv-row' + (done ? ' done' : '') + anim +
     '" data-id="' + t.id + '" data-date="' + d +
     '" style="--c:' + c.c + ';--on:' + c.on + '">' +
-    '<span class="lv-chip' + sel + '"><i class="lv-ct">' + esc(t.title || '未命名') + '</i></span>' +
+    '<span class="lv-chip' + sel + '"' + (chipTp !== 1 ? ' style="--tpS:' + chipTp.toFixed(4) + '"' : '') + '><i class="lv-ct">' + esc(t.title || '未命名') + '</i></span>' +
     chkHTML(done, anim) +
   '</div>';
 }
 
-/* 列宽、字号都按主视图剩下的宽度算：列一窄，「10月26日 周一」就要顶到隔壁去，
-   所以字号一档一档往下退，实在排不下先把星期撤掉，日期无论如何要留着 */
-function listMetrics(ds){
+/* 列宽、字号都按主视图剩下的宽度算。头部日期栏的字号档位和时间块视图 renderGrid
+   完全一致（同一套 narrow/tiny/micro 判定），保证切换视图时顶部日期栏纹丝不动 */
+function listMetrics(ds, nOverride){
   /* 列宽和时间块视图用同一套口径：.lv 可用宽 - 左侧 66px 时间轴占位 - 列间距，
-     再除以列数。gap 和时间块的 .cols 一样是 18px，列边界才对得齐 */
-  const n = ds.length;
+     再除以列数。gap 固定 18px，和时间块 .cols 一致，列边界才对得齐。
+     nOverride 供 morph 时按目标视图的列数算列宽（对齐 renderGrid 的 columnWidth(1)），
+     这样胶囊字号在变形期间就是目标档，配合 --tpS 缩放，结束时不再硬跳 */
+  const n = nOverride || ds.length;
   const lvW = $('listView').clientWidth;
-  let gap = 18;
-  let colW = Math.floor((lvW - 66 - gap * (n - 1)) / n);
-  if(colW < 90){ gap = 12; colW = Math.floor((lvW - 66 - gap * (n - 1)) / n); }
+  const gap = 18;
+  const colW = Math.floor((lvW - 66 - gap * (n - 1)) / n);
 
-  let maxW = 0;
-  ds.forEach(d => {
-    const s = fromYmd(d), str = (s.getMonth()+1) + '月' + s.getDate() + '日';
-    maxW = Math.max(maxW, estTextW(str, 16.5));
-  });
-
-  /* 先试「日期＋星期」并排摆得下；摆不下就只留日期，且日期尽量保持 16.5 这一档，
-     实在窄到日期都放不开才一档一档往下降——星期是次要信息，不该把日期挤小 */
-  let fsD = 10.5, showDow = false;
-  if(maxW + estTextW('周一', 16.5 * .76) + 8 <= colW - 4){
-    fsD = 16.5; showDow = true;
+  /* 头部字号档位：完全复刻时间块 renderGrid 的判定。
+     周视图：colW<100 日期降 14px；再窄（tiny）日期+星期上下两行、日期 12.5px；
+     更窄（micro）日期 10.5px。星期始终显示，不隐藏。日视图单列日期 24px */
+  let narrow = false, tiny = false, micro = false;
+  if(n === 1){
+    narrow = false;
   }else{
-    for(const f of [16.5, 15, 13.5, 12.5, 11.5, 10.5]){
-      fsD = f;
-      if(maxW * f / 16.5 <= colW - 4) break;
-    }
+    narrow = colW < 100;
+    const mainFs = narrow ? 14 : 16.5;
+    let dw = 0, dw2 = 0;
+    ds.forEach(d => {
+      const s = fromYmd(d), str = (s.getMonth()+1) + '月' + s.getDate() + '日';
+      dw = Math.max(dw, estTextW(str, mainFs));
+      dw2 = Math.max(dw2, estTextW(str, 12.5));
+    });
+    tiny = dw + mainFs * 1.62 + 4 > colW;
+    micro = tiny && dw2 > colW - 4;
   }
   /* 行高直接取时间块视图的每小时高度：两个视图的纵向节奏一样，
      来回切的时候不会一个松一个紧。胶囊和字号跟着行高走。
      胶囊占行高的六成多，比原来一半更高更舒展，字不再把色块撑满 */
   const rowH = Math.max(34, Math.round(hourH()));
   const chipH = Math.round(rowH * .64);
-  return { colW, gap, fsD, showDow, rowH, chipH,
-           fsC: colW < 76 ? 13.5 : (colW < 112 ? 15 : clamp(Math.round(chipH * .54), 14.5, 18)) };
+  return { colW, gap, narrow, tiny, micro, rowH, chipH,
+           fsC: chipFs(colW, chipH) };
+}
+/* 胶囊字号：窄列降档，宽列封顶，抽出成独立函数好让 morph 时分别算上一档和本档 */
+function chipFs(colW, chipH){
+  return colW < 76 ? 13.5 : (colW < 112 ? 15 : clamp(Math.round(chipH * .54), 14.5, 18));
 }
 
 function renderList(){
-  const ds = visibleDates();          /* 从日视图切过来也照样铺满一周 */
+  const ds = morphGhosts || visibleDates();  /* 变形期间渲染旧的一周，好让列被挤走而不是凭空消失 */
   const today = ymd(new Date());
   const cols = ds.map(d => ({ d, s: fromYmd(d), list: tasksOf(d) }));
   const lv = $('listView');
-  const M = listMetrics(ds);
+  /* morph 期间按目标视图的列数算列宽（日→1 列、周→7 列），对齐 renderGrid 的
+     columnWidth(1)：胶囊字号在变形期间就是目标档，配合 --tpS 缩放，结束时不再硬跳 */
+  const M = listMetrics(ds, morphFrom ? (state.view === 'day' ? 1 : 7) : 0);
   lv.style.setProperty('--lvg', M.gap + 'px');
-  lv.style.setProperty('--lvfd', M.fsD + 'px');
   lv.style.setProperty('--lvfc', M.fsC + 'px');
   lv.style.setProperty('--lvrh', M.rowH + 'px');
   lv.style.setProperty('--lvch', M.chipH + 'px');
-  lv.classList.toggle('narrow', !M.showDow);
+  /* narrow/tiny/micro 只在周视图稳态生效；morph 时 state.view 已切到目标，
+     若此时还按 morphGhosts（七列）口径加这些 class，会让日视图中间态折行，
+     和时间块 renderGrid 一样只在 week 时 toggle */
+  lv.classList.toggle('narrow', state.view === 'week' && M.narrow);
+  lv.classList.toggle('tiny', state.view === 'week' && M.tiny);
+  lv.classList.toggle('micro', state.view === 'week' && M.micro);
   /* 七列的行数取齐，横线才能在一条水平线上；而且要一直画到屏幕底，
      中间只填四条就停，下面留一大块白比不对齐更难看 */
   const fit = Math.floor((canvas.clientHeight - 46) / M.rowH);
   const rows = clamp(Math.max(fit, ...cols.map(c => c.list.length)), 3, 60);
 
+  /* morph 时的字号缩放：和时间块 renderGrid 的 headTp 同一套。
+     上一档字号按 morphFrom 推，本档字号按 state.view（目标视图）推；
+     日期/星期各算一个比值，pop 时从上一档 scale 长到 1 */
+  let dateTp = 1, dowTp = 1, chipTp = 1;
+  if(morphFrom){
+    const prevFs  = morphFrom === 'week' ? (morphFromColW < 100 ? 14 : 16.5) : 24;
+    const prevDow = morphFrom === 'week' ? 12.5 : 19;
+    const curFs   = state.view === 'week' ? (M.colW < 100 ? 14 : 16.5) : 24;
+    const curDow  = state.view === 'week' ? 12.5 : 19;
+    dateTp = prevFs / curFs;
+    dowTp  = prevDow / curDow;
+    /* 胶囊字号：上一档按 morphFromColW（上一档列宽）推，本档按 M.colW 推，比值让字号随列宽同步长 */
+    const prevFsC = chipFs(morphFromColW, M.chipH);
+    chipTp = prevFsC / M.fsC;
+  }
+
   let html = '<div class="lv-cols">';
   cols.forEach(({ d, s, list }) => {
-    html += '<section class="lv-col' + (d === today ? ' is-today' : '') + '" data-date="' + d + '">' +
+    html += '<section class="lv-col' + (d === today ? ' is-today' : '') + (d === state.selDate ? ' is-sel' : '') + '" data-date="' + d + '">' +
       '<div class="lv-head">' +
-        '<span class="lv-date">' + (s.getMonth()+1) + '月' + s.getDate() + '日</span>' +
-        '<span class="lv-dow">' + DAYNAME[s.getDay()] + '</span>' +
+        '<span class="lv-date"' + (dateTp !== 1 ? ' style="--tpS:' + dateTp.toFixed(4) + '"' : '') + '>' + (s.getMonth()+1) + '月' + s.getDate() + '日</span>' +
+        '<span class="lv-dow"' + (dowTp !== 1 ? ' style="--tpS:' + dowTp.toFixed(4) + '"' : '') + '>' + DAYNAME[s.getDay()] + '</span>' +
       '</div>';
     for(let r = 0; r < rows; r++){
       html += r < list.length
-        ? lvRow(list[r], d)
+        ? lvRow(list[r], d, chipTp)
         : '<div class="lv-row is-empty" data-add="' + d + '" title="在这一天加一条"></div>';
     }
     html += '</section>';
@@ -1788,16 +1747,6 @@ function updatePoolShadow(){
   const el = $('poolList');
   const more = el.scrollHeight - el.clientHeight - el.scrollTop > 4;
   el.classList.toggle('has-more', more);
-}
-
-function renderPrint(){
-  /* 顶栏在日视图不再写日期，这里的打印标题要补回来 */
-  const dayPart = state.view === 'day' ? fromYmd(state.selDate).getDate() + '日  ' : '  ';
-  $('printTitle').textContent = $('rangeMain').textContent + dayPart + $('rangeSub').textContent;
-  /* 列表是一周七列的板子，和周视图一样横着打才放得开 */
-  $('printPage').textContent = state.view === 'day'
-    ? '@page{size:A4 portrait;margin:12mm}'
-    : '@page{size:A4 landscape;margin:8mm}';
 }
 
 /* ============ 网格交互 ============ */
@@ -2025,6 +1974,19 @@ function clearMorph(){
   grid.style.transition = '';
   grid.style.maxWidth = '';
   grid.style.margin = '';
+  const lv = $('listView');
+  lv.style.transition = '';
+  lv.style.maxWidth = '';
+  lv.style.margin = '';
+  const colsEl = lv.querySelector('.lv-cols');
+  if(colsEl){ colsEl.style.transition = ''; colsEl.style.gap = ''; }
+  lv.querySelectorAll('.lv-col').forEach(el => {
+    el.style.transition = '';
+    el.style.flex = '';
+    el.style.opacity = '';
+    el.style.overflow = '';
+    el.style.whiteSpace = '';
+  });
 }
 function resetMorph(){
   morphGhosts = null; morphFrom = null; morphFromColW = null;
@@ -2035,6 +1997,15 @@ function finishMorph(){
   morphTimer = null;
   resetMorph();
   render();
+}
+/* 变形收尾：四段 morph（日⇄周、列表日⇄周）动画结束后同一套收尾动作 */
+function scheduleMorphEnd(){
+  morphTimer = setTimeout(() => {
+    morphTimer = null;
+    resetMorph();
+    clearMorph();
+    render();
+  }, MORPH_MS + 40);
 }
 
 function morphParts(){
@@ -2135,17 +2106,12 @@ function morphToDay(startW){
   };
   p.cols.forEach(out);
   p.heads.forEach(out);
-  popText('pop-in');
+  popText(grid, 'pop-in');
   if(pMeta){
     pMeta.style.transition = 'opacity 140ms ease ' + Math.round(MORPH_MS * .6) + 'ms';
     pMeta.style.opacity = '1';
   }
-  morphTimer = setTimeout(() => {
-    morphTimer = null;
-    resetMorph();
-    clearMorph();
-    render();
-  }, MORPH_MS + 40);
+  scheduleMorphEnd();
 }
 
 /* 日 → 周：从「一天占满」反向展开成七天，字号一路缩回周视图那一档 */
@@ -2190,33 +2156,122 @@ function morphToWeek(dayW){
   };
   p.cols.forEach(end);
   p.heads.forEach(end);
-  popText('pop-out');
+  popText(grid, 'pop-out');
   /* 下一帧再让星期淡回来：和起始态写在同一帧里会被合并，淡出根本不生效 */
   requestAnimationFrame(() => p.heads.forEach((el, i) => {
     if(i === p.idx) return;
     const m = el.querySelector('.meta');
     if(m){ m.style.transition = 'opacity 150ms ease ' + Math.round(MORPH_MS * .6) + 'ms'; m.style.opacity = '1'; }
   }));
-  morphTimer = setTimeout(() => {
-    morphTimer = null;
-    resetMorph();
-    clearMorph();
-    render();
-  }, MORPH_MS + 40);
+  scheduleMorphEnd();
 }
 
 /* 字号那一路：每个元素从 --tpS 那一档长到 1，和列宽同步起跑、同样 400ms。
-   上一次的清理定时器要先掐掉，否则它会把这一次还没长完的动画提前撤掉。 */
+   上一次的清理定时器要先掐掉，否则它会把这一次还没长完的动画提前撤掉。
+   el 传 grid 或 listView，两套视图共用同一份字号缩放逻辑 */
 let popTimer = null;
-function popText(cls){
+function popText(el, cls){
   if(popTimer){ clearTimeout(popTimer); popTimer = null; }
-  grid.classList.remove('pop-in','pop-out');
-  void grid.offsetWidth;
-  grid.classList.add(cls);
+  el.classList.remove('pop-in','pop-out');
+  void el.offsetWidth;
+  el.classList.add(cls);
   popTimer = setTimeout(() => {
     popTimer = null;
-    grid.classList.remove(cls);
+    el.classList.remove(cls);
   }, MORPH_MS + 60);
+}
+
+/* ---------- 列表视图的周 ⇄ 日变形 ----------
+   和时间块视图同一套「选中列伸长、其余列挤压」的思路，但列表没有时间轴/独立表头，
+   所以只需列宽伸缩 + 容器限宽过渡。选中列 flex:1 吃掉空出来的宽度，其余列收成 0 淡出 */
+function lvMorphParts(){
+  const lv = $('listView');
+  const colsEl = lv.querySelector('.lv-cols');
+  const cols = Array.prototype.slice.call(lv.querySelectorAll('.lv-col'));
+  const idx = cols.findIndex(c => c.dataset.date === state.selDate);
+  return { lv, colsEl, cols, idx };
+}
+/* 列表周 → 日 */
+function lvMorphToDay(startW){
+  morphGhosts = visibleDates();
+  morphFrom = 'week';
+  morphFromColW = listMetrics(morphGhosts).colW;
+  state.view = 'day';
+  syncSeg();
+  render();
+  const p = lvMorphParts();
+  if(p.idx < 0 || p.cols.length < 2){ resetMorph(); render(); return; }
+
+  const targetW = p.lv.clientWidth;
+  /* 起始态：七列压回周视图等宽，容器回到周视图的实际宽度 */
+  const colPx = Math.max(0, (startW - 66 - 18 * 6) / 7);
+  p.lv.style.transition = 'none';
+  p.lv.style.maxWidth = startW + 'px';
+  p.lv.style.margin = '0 auto';
+  p.colsEl.style.transition = 'none';
+  p.colsEl.style.gap = '18px';
+  p.cols.forEach((el, i) => {
+    el.style.transition = 'none';
+    el.style.overflow = 'hidden';
+    el.style.flex = i === p.idx ? '1 1 0' : '0 0 ' + colPx + 'px';
+    el.style.opacity = i === p.idx ? '1' : '1';
+    el.style.whiteSpace = 'nowrap';
+  });
+  void p.lv.offsetWidth;
+
+  const T = 'flex-basis ' + MORPH_MS + 'ms ' + MORPH_EASE + ', opacity 170ms ease';
+  p.lv.style.transition = 'max-width ' + MORPH_MS + 'ms ' + MORPH_EASE;
+  p.lv.style.maxWidth = targetW + 'px';
+  p.colsEl.style.transition = 'gap ' + MORPH_MS + 'ms ' + MORPH_EASE;
+  p.colsEl.style.gap = '0px';
+  p.cols.forEach((el, i) => {
+    if(i === p.idx) return;
+    el.style.transition = T;
+    el.style.flex = '0 0 0px';
+    el.style.opacity = '0';
+  });
+  popText(p.lv, 'pop-in');
+  scheduleMorphEnd();
+}
+/* 列表日 → 周 */
+function lvMorphToWeek(dayW){
+  morphFrom = 'day';
+  morphFromColW = listMetrics([state.selDate]).colW;
+  state.view = 'week';
+  syncSeg();
+  render();
+  const p = lvMorphParts();
+  if(p.idx < 0){ resetMorph(); render(); return; }
+
+  const fullW = p.lv.clientWidth;
+  const colPx = Math.max(0, (fullW - 66 - 18 * 6) / 7);
+  /* 起始态：只有选中一列，容器压在日视图的 800px */
+  p.lv.style.transition = 'none';
+  p.lv.style.maxWidth = dayW + 'px';
+  p.lv.style.margin = '0 auto';
+  p.colsEl.style.transition = 'none';
+  p.colsEl.style.gap = '0px';
+  p.cols.forEach((el, i) => {
+    el.style.transition = 'none';
+    el.style.overflow = 'hidden';
+    el.style.flex = i === p.idx ? '1 1 0' : '0 0 0px';
+    el.style.opacity = i === p.idx ? '1' : '0';
+    el.style.whiteSpace = 'nowrap';
+  });
+  void p.lv.offsetWidth;
+
+  const T = 'flex-basis ' + MORPH_MS + 'ms ' + MORPH_EASE + ', opacity 190ms ease 60ms';
+  p.lv.style.transition = 'max-width ' + MORPH_MS + 'ms ' + MORPH_EASE;
+  p.lv.style.maxWidth = fullW + 'px';
+  p.colsEl.style.transition = 'gap ' + MORPH_MS + 'ms ' + MORPH_EASE;
+  p.colsEl.style.gap = '18px';
+  p.cols.forEach((el, i) => {
+    el.style.transition = T;
+    el.style.flex = i === p.idx ? '1 1 0' : '0 0 ' + colPx + 'px';
+    el.style.opacity = '1';
+  });
+  popText(p.lv, 'pop-out');
+  scheduleMorphEnd();
 }
 
 $('viewSeg').addEventListener('click', e => {
@@ -2224,6 +2279,22 @@ $('viewSeg').addEventListener('click', e => {
   if(!b || b.dataset.view === state.view) return;
   const to = b.dataset.view;
   finishMorph();
+
+  /* 列表模式走列表自己的列宽变形；时间块模式走原来的 morph */
+  if(state.listMode){
+    if(to === 'day'){
+      const ds = visibleDates();
+      if(state.view === 'week' && ds.length > 1 && ds.indexOf(state.selDate) >= 0){
+        lvMorphToDay($('listView').clientWidth);
+        return;
+      }
+      state.view = 'day'; syncSeg(); render();
+    }else{
+      if(state.view === 'day'){ lvMorphToWeek($('listView').clientWidth); return; }
+      state.view = 'week'; syncSeg(); render();
+    }
+    return;
+  }
 
   /* 日 ⇄ 周：保留原来的列宽变形动画 */
   if(to === 'day'){
@@ -2239,27 +2310,124 @@ $('viewSeg').addEventListener('click', e => {
   state.view = 'week'; syncSeg(); render();
 });
 
-/* 列表 ⇄ 时间块：独立按钮，只翻转 listMode，不碰日/周 */
+/* 列表 ⇄ 时间块：独立按钮，只翻转 listMode，不碰日/周。
+   切换时每个任务从「方块」平滑变形到「胶囊」并平移到目标位置（FLIP） */
 $('listBtn').addEventListener('click', () => {
   finishMorph();
-  state.listMode = !state.listMode;
-  syncView();
-  render();
-  if(state.listMode) canvas.scrollTop = 0;
-  /* 压缩成列表 / 展开成时间块的动画 */
-  switchListAnim(state.listMode);
+  switchMorph(!state.listMode);
 });
 
-/* 时间块 → 列表：时间块整体向上压缩成一条条列表行；列表 → 时间块：反向展开。
-   用高度从正常 → 一小段再回来的错觉，其实两套 DOM 互斥，靠缩放+位移演出来 */
-function switchListAnim(toList){
-  const cv = canvas;
-  cv.classList.remove('list-compress', 'list-expand');
-  void cv.offsetWidth;
-  cv.classList.add(toList ? 'list-compress' : 'list-expand');
+/* 收集当前显示视图里所有任务块的矩形，key = id|date */
+function collectTaskRects(){
+  const out = new Map();
+  const sel = state.listMode ? '.lv-row[data-id] .lv-chip' : '.blk';
+  document.querySelectorAll(sel).forEach(el => {
+    const id = state.listMode ? el.closest('.lv-row').dataset.id : el.dataset.id;
+    const date = state.listMode ? el.closest('.lv-row').dataset.date : el.dataset.date;
+    const r = el.getBoundingClientRect();
+    out.set(id + '|' + date, { left:r.left, top:r.top, w:r.width, h:r.height });
+  });
+  return out;
+}
+
+/* 时间块 ⇄ 列表：同一个任务从方块 morph 成胶囊（或反向），位置、尺寸、圆角同步过渡。
+   FLIP：先记旧位置 → 切视图渲染 → 记新位置 → 浮层从旧几何过渡到新几何。
+   终点内容在动画期间瞬间藏起来（无过渡，否则会露出半透明残影），
+   浮层飞到终点后撤掉、终点内容瞬间露出，视觉上就是方块一路滑过去变成胶囊 */
+function switchMorph(toList){
+  /* 视图切换会整批重绘，刚点过勾的「画勾动画」状态作废，别让 .anim 残影带进新视图 */
+  animKey = null; if(animTimer){ clearTimeout(animTimer); animTimer = null; }
+  const from = collectTaskRects();   /* 旧视图里每个块的位置 */
+  state.listMode = toList;
+  render();                           /* 新视图渲染出来 */
+  if(toList) canvas.scrollTop = 0;
+  const to = collectTaskRects();      /* 新视图里每个块的目标位置 */
+
+  const pairs = [];
+  from.forEach((a, key) => {
+    const b = to.get(key);
+    if(b) pairs.push({ key, a, b });
+  });
+
+  /* 终点内容瞬间藏起来：先掐掉 transition 再设 opacity，否则 .lv-chip/.blk 自带的
+     opacity 过渡会拖出半透明残影，让「目标状态」在第一帧就露出来。
+     完成圈 .chk 要单独拎出来显式藏：它在列表里是 .lv-row 的直接子元素，
+     在时间块里虽藏在 .blk 下，但自带 .chk.on{opacity:1} 和 opacity 过渡，
+     只靠父元素 opacity 级联会有一帧空档让它先露出来。 */
+  const host = state.listMode ? $('listView') : grid;
+  const endSel = state.listMode ? '.lv-row[data-id] .lv-chip, .lv-row[data-id] .chk' : '.blk, .blk .chk';
+  const endItems = host.querySelectorAll(endSel);
+  endItems.forEach(el => { el.style.transition = 'none'; el.style.opacity = '0'; });
+
+  if(!pairs.length){
+    /* 没有可 morph 的任务（比如全空的），直接把终点露出来 */
+    endItems.forEach(el => { el.style.opacity = ''; el.style.transition = ''; });
+    return;
+  }
+
+  const layer = document.createElement('div');
+  layer.className = 'morph-layer';
+  const catFor = key => {
+    const t = state.tasks.find(x => x.id === key.split('|')[0]);
+    return CATMAP[t ? t.cat : ''] || CATMAP.other;
+  };
+
+  pairs.forEach(({ key, a, b }) => {
+    const c = catFor(key);
+    const el = document.createElement('div');
+    el.className = 'morph-blk';
+    const fromChip = !toList;   /* 列表 → 时间块 时起点是胶囊 */
+    /* 纯外框：不渲染文字（文字在变形中不参与，到位后终点内容渐显）。
+       圆角用「实际渲染值」而不是 999px：8px → 胶囊高/2，和高度收缩同一条曲线，
+       才是连续的「方块变胶囊」，而不是方块瞬间被 clamp 封顶变圆 */
+    const r0 = fromChip ? Math.round(b.h / 2) : 8;
+    el.style.setProperty('--c', c.c);
+    /* 先禁用 transition 设起点，否则起点和终点会被浏览器合并成一帧直接跳变 */
+    el.style.transition = 'none';
+    el.style.left = a.left + 'px';
+    el.style.top = a.top + 'px';
+    el.style.width = a.w + 'px';
+    el.style.height = a.h + 'px';
+    el.style.borderRadius = r0 + 'px';
+    /* 描边宽度保持起始态、不 transition（.morph-blk 默认 1.5px 对应方块；
+       从胶囊起点的反向 morph 用 1.2px），避免框线突变 */
+    if(fromChip) el.style.borderWidth = '1.2px';
+    layer.appendChild(el);
+  });
+  document.body.appendChild(layer);
+
+  /* 强制提交起点几何：读每个 morph 块自身的高度（读 layer 没意义，它 fixed 铺满不受子元素影响） */
+  pairs.forEach((p, i) => { void layer.children[i].offsetHeight; });
+
+  /* 恢复 transition，再设终点，让浏览器从起点平滑过渡到终点 */
+  pairs.forEach((p, i) => {
+    const el = layer.children[i];
+    const { b } = p;
+    const r1 = toList ? Math.round(b.h / 2) : 8;
+    el.style.transition = '';
+    el.style.left = b.left + 'px';
+    el.style.top = b.top + 'px';
+    el.style.width = b.w + 'px';
+    el.style.height = b.h + 'px';
+    el.style.borderRadius = r1 + 'px';
+  });
+
+  /* 外框变形到位后，同一帧撤掉浮层、瞬间露出终点内容。morph 块最后一帧的几何
+     （颜色、1.5px 描边、圆角）已和终点胶囊一致，瞬间切换肉眼无缝，不做淡入——
+     淡入起点 opacity=0 会让 morph 块消失的那一帧出现空白，反而闪一下 */
   setTimeout(() => {
-    cv.classList.remove('list-compress', 'list-expand');
-  }, 360);
+    layer.remove();
+    /* 完成圈 .chk 直接清空内联让 CSS 类规则接管（默认 opacity:0，只有 hover/.on 才显示），
+       绝不能先设 1——否则未完成任务的白色圈会在最后一帧闪一下 */
+    endItems.forEach(el => {
+      el.style.transition = 'none';
+      if(el.classList.contains('chk')) el.style.opacity = '';
+      else el.style.opacity = '1';
+    });
+    requestAnimationFrame(() => {
+      endItems.forEach(el => { el.style.opacity = ''; el.style.transition = ''; });
+    });
+  }, 340);
 }
 
 $('prevBtn').onclick = () => shift(-1);
@@ -2636,13 +2804,7 @@ document.addEventListener('keydown', e => {
   if((e.key === 't' || e.key === 'T') && !onInput){ $('todayBtn').click(); return; }
   if((e.key === 'n' || e.key === 'N') && !onInput){
     e.preventDefault();
-    const ds = state.selDate;
-    const st = clamp(9*60, START, Math.max(START, END - prefs.defDur));
-    const t = {id: uid(), title:'', date: ds, start: st, end: Math.min(st + prefs.defDur, END),
-               cat: prefs.defCat, note:'', repeat:null, doneDates:[]};
-    state.tasks.push(t);
-    render();
-    openPop(t.id, true, ds);
+    newTask(state.selDate);
   }
 });
 
@@ -2759,7 +2921,6 @@ function segSet(id, v){
 function syncSheet(){
   $('setStart').value = String(prefs.start);
   $('setEnd').value = String(prefs.end);
-  segSet('setHourH', prefs.hourH);
   segSet('setStep', prefs.step);
   segSet('setWeek', prefs.weekStart);
   segSet('setDur', prefs.defDur);
@@ -2803,7 +2964,7 @@ $('setEnd').addEventListener('change', () => {
 });
 
 /* 分段按钮 */
-[['setHourH','hourH'], ['setStep','step'], ['setWeek','weekStart'], ['setDur','defDur']].forEach(pair => {
+[['setStep','step'], ['setWeek','weekStart'], ['setDur','defDur']].forEach(pair => {
   $(pair[0]).addEventListener('click', e => {
     const b = e.target.closest('button');
     if(!b) return;
@@ -2825,7 +2986,6 @@ $('catEditor').addEventListener('input', e => {
     saveCats();
     renderCatChips();
     renderStats();
-    renderPrint();
   }
 });
 $('catEditor').addEventListener('change', e => {
@@ -2962,281 +3122,6 @@ $('setClear').addEventListener('click', () => {
 $('setBtn').addEventListener('click', openSheet);
 $('setClose').addEventListener('click', closeSheet);
 sheetMask.addEventListener('click', closeSheet);
-
-/* ============ 导出（已收进设置面板） ============ */
-$('setSheet').addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
-  if(!b) return;
-  const act = b.dataset.act;
-  if(act === 'png-phone') exportPNG('phone');
-  if(act === 'png-a4') exportPNG('a4');
-  if(act === 'pdf') doPrint();
-  if(act === 'backup') backup();
-  if(act === 'restore') $('fileInput').click();
-});
-
-function doPrint(){
-  window.print();
-}
-
-$('fileInput').addEventListener('change', e => {
-  const f = e.target.files[0];
-  if(!f) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    try{
-      const d = JSON.parse(rd.result);
-      if(Array.isArray(d.tasks)) state.tasks = d.tasks;
-      if(Array.isArray(d.pool)) state.pool = d.pool;
-      render();
-    }catch(err){ alert('文件格式不对'); }
-  };
-  rd.readAsText(f);
-  e.target.value = '';
-});
-
-function backup(){
-  const data = {tasks: state.tasks, pool: state.pool, exported: new Date().toISOString()};
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = '时间规划备份-' + ymd(new Date()) + '.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-}
-
-/* Canvas 导出 */
-const FF = '-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-
-function ellipsis(c, text, maxW){
-  if(c.measureText(text).width <= maxW) return text;
-  let t = text;
-  while(t.length > 1 && c.measureText(t + '…').width > maxW) t = t.slice(0, -1);
-  return t + '…';
-}
-
-/* 按宽度折行，最多 maxLines 行，末行超长补省略号 */
-function wrapText(c, text, maxW, maxLines){
-  const out = [];
-  let cur = '';
-  for(const ch of Array.from(String(text))){
-    const test = cur + ch;
-    if(cur && c.measureText(test).width > maxW){ out.push(cur); cur = ch; }
-    else cur = test;
-  }
-  if(cur) out.push(cur);
-  if(out.length > maxLines){
-    const keep = out.slice(0, maxLines);
-    keep[maxLines - 1] = ellipsis(c, keep[maxLines - 1] + out[maxLines], maxW);
-    return keep;
-  }
-  return out.length ? out : [''];
-}
-
-function exportPNG(mode){
-  const isA4 = mode === 'a4';
-  const W = isA4 ? 2480 : 1080;
-  const H = isA4 ? 3508 : 1440;
-  const s = W / 1080;
-  const LW = 1080, LH = Math.round(H / s);
-
-  const ds = state.selDate || ymd(new Date());
-  const list = tasksOf(ds);
-  const d0 = fromYmd(ds);
-
-  const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const c = cv.getContext('2d');
-  c.scale(s, s);
-  c.fillStyle = curInk.bg;
-  c.fillRect(0, 0, LW, LH);
-  c.textBaseline = 'alphabetic';
-
-  const top = drawHead(c, LW, list, d0);
-  if(isA4) drawTimeline(c, LW, LH, list, top, ds);
-  else drawList(c, LW, LH, list, ds, top);
-
-  cv.toBlob(b => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(b);
-    a.download = ds + ' 安排' + (isA4 ? ' A4' : '') + '.png';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  }, 'image/png');
-}
-
-const PAD = 84;
-
-function drawHead(c, LW, list, d0){
-  c.fillStyle = curInk.ink3;
-  c.font = '400 23px ' + FF;
-  c.fillText(d0.getFullYear() + ' 年 ' + (d0.getMonth()+1) + ' 月 ' + d0.getDate() + ' 日', PAD, 118);
-
-  c.fillStyle = curInk.inkDeep;
-  c.font = '500 56px ' + FF;
-  c.fillText(DAYNAME[d0.getDay()], PAD, 188);
-
-  if(list.length){
-    const totalMin = list.reduce((a,t) => a + (t.end - t.start), 0);
-    c.fillStyle = curInk.ink3;
-    c.font = '400 22px ' + FF;
-    c.textAlign = 'right';
-    c.fillText(list.length + ' 项 · ' + (Math.round(totalMin/6)/10) + ' 小时', LW - PAD, 186);
-    c.textAlign = 'left';
-  }
-
-  c.fillStyle = curInk.line3;
-  c.fillRect(PAD, 226, LW - PAD*2, 1);
-  return 276;
-}
-
-function drawList(c, LW, LH, list, ds, top){
-  const CW = LW - PAD*2;
-  const avail = LH - top - 110;
-
-  if(!list.length){
-    c.fillStyle = curInk.ink3;
-    c.font = '400 26px ' + FF;
-    c.fillText('这天没有安排', PAD, top + 70);
-    return;
-  }
-
-  let rowH = 78;
-  if(rowH * list.length > avail) rowH = Math.max(52, avail / list.length);
-  const titleSize = rowH >= 70 ? 27 : rowH >= 60 ? 24 : 21;
-  const timeSize = rowH >= 70 ? 22 : 19;
-
-  list.forEach((t, i) => {
-    const y = top + i * rowH;
-    const c2 = CATMAP[t.cat] || CATMAP.other;
-    c.globalAlpha = isDone(t, ds) ? 0.42 : 1;
-
-    c.fillStyle = c2.d;
-    c.fillRect(PAD, y + 12, 3, rowH - 30);
-
-    c.fillStyle = curInk.ink2;
-    c.font = '400 ' + timeSize + 'px ' + FF;
-    c.textAlign = 'right';
-    c.fillText(fmt(t.start), PAD + 118, y + rowH/2 + 7);
-    c.textAlign = 'left';
-
-    c.fillStyle = curInk.inkDeep;
-    c.font = '500 ' + titleSize + 'px ' + FF;
-    c.fillText(ellipsis(c, t.title || '未命名', CW - 300), PAD + 142, y + rowH/2 + 8);
-
-    c.fillStyle = curInk.ink3;
-    c.font = '400 ' + (timeSize - 3) + 'px ' + FF;
-    c.textAlign = 'right';
-    c.fillText((Math.round((t.end - t.start)/6)/10) + 'h', LW - PAD, y + rowH/2 + 7);
-    c.textAlign = 'left';
-    c.globalAlpha = 1;
-
-    if(i < list.length - 1){
-      c.fillStyle = curInk.line3;
-      c.fillRect(PAD + 142, y + rowH - 1, CW - 142, 1);
-    }
-  });
-}
-
-function drawTimeline(c, LW, LH, list, top, ds){
-  const GTOP = top + 24;
-  const GBOT = LH - 96;
-  const hh = (GBOT - GTOP) / HOURS;
-  const GX = 196, GW = LW - PAD - GX;
-
-  for(let h=0; h<=HOURS; h++){
-    const y = GTOP + h*hh;
-    c.fillStyle = curInk.line3;
-    c.fillRect(GX, y, GW, 1);
-    c.fillStyle = curInk.ink3;
-    c.font = '400 17px ' + FF;
-    c.textAlign = 'right';
-    c.fillText(pad(START/60 + h) + ':00', GX - 18, y + 6);
-    c.textAlign = 'left';
-  }
-
-  const lanes = assignLanes(list);
-  list.forEach(t => {
-    const L = lanes.get(t.id) || {l:0, n:1};
-    const c2 = CATMAP[t.cat] || CATMAP.other;
-    const y = GTOP + (t.start - START)/60 * hh;
-    const hgt = Math.max(24, (t.end - t.start)/60 * hh);
-    const x = GX + 6 + (GW - 8) * L.l / L.n;
-    const w = (GW - 8) / L.n - 4;
-    const done = isDone(t, ds);
-
-    /* 导出的图跟屏幕一个规则：未完成铺满主色、字按亮度取黑或白；完成褪成近白、字转深 */
-    const ink = inkOn(c2.c);
-    c.fillStyle = done ? mixWhite(c2.c, .74) : c2.c;
-    roundRect(c, x, y, w, hgt, 8);
-    c.fill();
-    /* 描边跟屏幕同一条：淡色完成块用淡线，满色块用深棕。
-       画布整体 scale 过（A4 约 2.3 倍），线宽除以缩放系数，最终像素才是屏幕同款的 1.5px */
-    c.strokeStyle = done ? 'rgba(' + curInk.inkRgb + ',.38)' : inkColor;
-    c.lineWidth = 1.5 / (c.getTransform ? c.getTransform().a : 1);
-    c.stroke();
-
-    c.fillStyle = done ? inkColor : ink;
-    if(done) c.globalAlpha = .62;
-    c.font = '500 20px ' + FF;
-    c.textAlign = 'left';
-    const TLH = 24;
-    const subInk = done ? 'rgba(' + curInk.inkRgb + ',.52)'
-                        : (ink === '#FFFFFF' ? 'rgba(255,255,255,.66)' : 'rgba(' + curInk.inkRgb + ',.55)');
-    if(hgt > 54){
-      const tl = wrapText(c, t.title || '未命名', w - 22, clamp(Math.floor((hgt - 10 - TLH - 6) / TLH), 1, 4));
-      tl.forEach((ln, i) => {
-        c.fillText(ln, x + 12, y + 22 + i * TLH);
-        /* 完成的任务：导出的图上也划一道线。删除线要够实，别跟着 62% 的透明度淡没了 */
-        if(done){
-          c.globalAlpha = .85;
-          c.fillRect(x + 12, y + 22 + i * TLH - 8, c.measureText(ln).width, 2.4);
-          c.globalAlpha = .62;
-        }
-      });
-      c.fillStyle = subInk;
-      c.font = '400 16px ' + FF;
-      const ty = Math.min(Math.max(y + 22 + tl.length * TLH + 2, y + hgt - 14), y + hgt - 6);
-      c.fillText(fmt(t.start) + ' — ' + fmt(t.end), x + 12, ty);
-    }else{
-      const label = fmt(t.start) + '  ' + (t.title || '未命名');
-      const txt = ellipsis(c, label, w - 22);
-      c.fillText(txt, x + 12, y + 20);
-      if(done){
-        c.globalAlpha = .85;
-        c.fillRect(x + 12, y + 20 - 8, c.measureText(txt).width, 2.4);
-        c.globalAlpha = .62;
-      }
-    }
-    c.globalAlpha = 1;
-  });
-}
-
-/* 圆角矩形路径 */
-function roundRect(c, x, y, w, h, r){
-  r = Math.min(r, w/2, h/2);
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.lineTo(x + w - r, y);
-  c.quadraticCurveTo(x + w, y, x + w, y + r);
-  c.lineTo(x + w, y + h - r);
-  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  c.lineTo(x + r, y + h);
-  c.quadraticCurveTo(x, y + h, x, y + h - r);
-  c.lineTo(x, y + r);
-  c.quadraticCurveTo(x, y, x + r, y);
-  c.closePath();
-}
-
-/* 把颜色往当前主题的底色混，用于「已完成」的淡色版（跟屏幕上 color-mix 混 var(--bg) 一个意思） */
-function mixWhite(hex, k){
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  const bgN = parseInt(curInk.bg.slice(1), 16);
-  const BR = (bgN >> 16) & 255, BG = (bgN >> 8) & 255, BB = bgN & 255;
-  const m = (v, bv) => Math.round(v + (bv - v) * (1 - k));
-  return 'rgb(' + m(r, BR) + ',' + m(g, BG) + ',' + m(b, BB) + ')';
-}
 
 /* 当前时间幽灵：每 30 秒校正一次位置 */
 function updateNowGhost(){
