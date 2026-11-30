@@ -143,9 +143,9 @@ button{cursor:pointer}
 /* 滚动条槽位恒定预留：时间块视图内容高、会出现纵向滑杆，列表视图可能不满一屏。
    若不预留，滑杆出现/消失会让 .canvas 可用宽度变化，周视图内容整体左右拉伸、
    日视图居中内容左右偏移。scrollbar-gutter:stable 让宽度恒定，切换视图零跳动 */
-.canvas{flex:1;overflow:auto;overflow-anchor:none;position:relative;min-width:0;background:var(--bg);padding-left:30px;scrollbar-gutter:stable}
+.canvas{flex:1;overflow:auto;overflow-anchor:none;position:relative;min-width:0;background:var(--bg);padding-left:18px;padding-right:16px;scrollbar-gutter:stable}
 .canvas::-webkit-scrollbar{width:10px;height:10px}
-.canvas::-webkit-scrollbar-thumb{background:var(--line-3);border-radius:5px;border:3px solid #fff}
+.canvas::-webkit-scrollbar-thumb{background:var(--line-3);border-radius:5px;border:3px solid var(--bg)}
 .canvas::-webkit-scrollbar-thumb:hover{background:var(--line-4)}
 
 .grid{--hour-h:44px}
@@ -366,7 +366,7 @@ body.is-list .grid{display:none}
 /* 列表头部完全复刻时间块 .gh-day 的几何：对齐方式、字号档位、字重都一致，
    切换视图时顶部日期栏才真正纹丝不动 */
 .lv-head{
-  display:flex;align-items:flex-end;justify-content:space-between;gap:8px;
+  display:flex;align-items:flex-end;justify-content:space-between;
   min-height:42px;padding:0 1px 8px;overflow:hidden;
   border-bottom:2.5px solid var(--ink);
   position:sticky;top:0;z-index:6;background:var(--bg);
@@ -376,9 +376,15 @@ body.is-list .grid{display:none}
   font-variant-numeric:tabular-nums;white-space:nowrap;
   font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
 }
+/* 星期 + 相对日期包成一组靠右，对齐时间块 .gh-day .meta */
+.lv-meta{display:flex;align-items:baseline;gap:10px}
 .lv-dow{
   font-size:14px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap;
 }
+/* 相对日期（明天/5天前），对齐时间块 .gh-day .gx：只在日视图出现，字号放大一档 */
+.lv-rel{font-size:13.5px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap}
+.lv.v-day .lv-meta{gap:14px}
+.lv.v-day .lv-rel{font-size:18px}
 /* 日视图：星期放大一档（对齐时间块 .grid.v-day .gn{19px}） */
 .lv.v-day .lv-dow{font-size:19px}
 /* 周视图：日期收一档、星期收一档（对齐 .grid.v-week） */
@@ -389,7 +395,8 @@ body.is-list .grid{display:none}
 /* 更窄：日期和星期上下两行，行高不变（对齐 .grid.tiny/.micro） */
 .lv.tiny .lv-head{flex-wrap:wrap;align-content:flex-end;row-gap:1px}
 .lv.tiny.v-week .lv-date{font-size:12.5px;letter-spacing:-.02em}
-.lv.tiny .lv-dow{font-size:11px;margin-left:auto}
+.lv.tiny .lv-dow{font-size:11px}
+.lv.tiny .lv-meta{margin-left:auto}
 .lv.micro.v-week .lv-date{font-size:10.5px}
 .lv.micro .lv-dow{font-size:9.5px}
 .lv-col.is-today .lv-date,.lv-col.is-today .lv-dow,.lv-col.is-sel .lv-date,.lv-col.is-sel .lv-dow{color:var(--accent)}
@@ -403,6 +410,7 @@ body.is-list .grid{display:none}
   display:flex;align-items:center;gap:6px;
   height:var(--lvrh,56px);padding:0 1px;border-bottom:1px solid var(--grid-line);
   cursor:pointer;position:relative;
+  transition:transform .12s cubic-bezier(.45,0,.25,1);
 }
 .lv-row[data-id]{cursor:grab}
 .lv-row[data-id]:active{cursor:grabbing}
@@ -481,8 +489,8 @@ body.is-list .grid{display:none}
 /* 切换上/下周时的滑入过渡 */
 @keyframes slideFromRight{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
 @keyframes slideFromLeft{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
-.grid-head.slide-l,.grid-body.slide-l{animation:slideFromRight .3s cubic-bezier(.22,.61,.36,1)}
-.grid-head.slide-r,.grid-body.slide-r{animation:slideFromLeft .3s cubic-bezier(.22,.61,.36,1)}
+.grid-head.slide-l,.grid-body.slide-l,.lv-cols.slide-l{animation:slideFromRight .3s cubic-bezier(.22,.61,.36,1)}
+.grid-head.slide-r,.grid-body.slide-r,.lv-cols.slide-r{animation:slideFromLeft .3s cubic-bezier(.22,.61,.36,1)}
 
 /* 视图切换：字号和列宽跑同一条时间线（都是 400ms、同一条曲线），不分成前后两段。
    每个元素带一个 --tpS = 上一档字号 / 本档字号，缩放从它开始长到 1，走位用 transform 不触发重排。 */
@@ -497,10 +505,10 @@ body.is-list .grid{display:none}
 .grid .blk .bs{transform-origin:left bottom}
 /* 列表视图的字号缩放和时间块同一套：日期/星期带 --tpS，pop 时从上一档长到本档。
    胶囊文字 .lv-ct 也带 --tpS（设在 .lv-chip 上继承下来），字号随列宽同步长 */
-.lv.pop-in .lv-date,.lv.pop-in .lv-dow,.lv.pop-in .lv-ct,
-.lv.pop-out .lv-date,.lv.pop-out .lv-dow,.lv.pop-out .lv-ct{animation:tpPop .4s cubic-bezier(.45,0,.25,1)}
+.lv.pop-in .lv-date,.lv.pop-in .lv-dow,.lv.pop-in .lv-rel,.lv.pop-in .lv-ct,
+.lv.pop-out .lv-date,.lv.pop-out .lv-dow,.lv.pop-out .lv-rel,.lv.pop-out .lv-ct{animation:tpPop .4s cubic-bezier(.45,0,.25,1)}
 .lv .lv-date{transform-origin:left bottom}
-.lv .lv-dow{transform-origin:right bottom}
+.lv .lv-dow,.lv .lv-rel{transform-origin:right bottom}
 .lv .lv-ct{transform-origin:left center}
 
 /* ---------- 右栏 ---------- */
@@ -1264,6 +1272,18 @@ function dayRel(ds){
   return diff > 0 ? diff + '天后' : (-diff) + '天前';
 }
 
+/* 日期头部三段：日期串、星期名、相对日期。时间块（.gd/.gn/.gx）和列表
+   （.lv-date/.lv-dow/.lv-rel）共用，只在各自视图里换 class 排版 */
+function headParts(d, isGhost){
+  const s = fromYmd(d);
+  return {
+    left: (s.getMonth()+1) + '月' + s.getDate() + '日',
+    dow: DAYNAME[s.getDay()],
+    /* 日视图才挂相对日期；morph 里被挤走的列（isGhost）不挂，那是周视图才有的说法 */
+    rel: state.view === 'day' && !isGhost ? dayRel(d) : ''
+  };
+}
+
 function isoWeek(d){
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const day = t.getUTCDay() || 7;
@@ -1364,17 +1384,15 @@ function renderGrid(){
   let head = '<div class="gh-gutter"></div>';
   ds.forEach(d => {
     const s = fromYmd(d);
-    const left = (s.getMonth()+1) + '月' + s.getDate() + '日';
     const ghost = morphGhosts && d !== state.selDate;
-    /* 被挤走的六天不许挂「明天/昨天」，那是日视图才有的说法 */
-    const rel = state.view === 'day' && !ghost ? dayRel(d) : '';
+    const hp = headParts(d, ghost);
     const tp = ghost ? 1 : headTp;
     head += '<div class="gh-day' + (ghost ? ' sqz' : '') + (ghost && ghostColW < 100 ? ' narrow' : '') +
             (d === today ? ' is-today' : '') + (d === state.selDate ? ' is-sel' : '') + '" data-date="' + d + '"' +
             (tp !== 1 ? ' style="--tpS:' + tp.toFixed(4) + '"' : '') + '>' +
-            '<span class="gd">' + left + '</span>' +
-            '<span class="meta"><span class="gn">' + DAYNAME[s.getDay()] + '</span>' +
-            (rel ? '<span class="gx">' + rel + '</span>' : '') + '</span></div>';
+            '<span class="gd">' + hp.left + '</span>' +
+            '<span class="meta"><span class="gn">' + hp.dow + '</span>' +
+            (hp.rel ? '<span class="gx">' + hp.rel + '</span>' : '') + '</span></div>';
   });
 
   let ticks = '';
@@ -1502,7 +1520,7 @@ function chipFs(colW, chipH){
 function renderList(){
   const ds = morphGhosts || visibleDates();  /* 变形期间渲染旧的一周，好让列被挤走而不是凭空消失 */
   const today = ymd(new Date());
-  const cols = ds.map(d => ({ d, s: fromYmd(d), list: tasksOf(d) }));
+  const cols = ds.map(d => ({ d, list: tasksOf(d) }));
   const lv = $('listView');
   /* morph 期间按目标视图的列数算列宽（日→1 列、周→7 列），对齐 renderGrid 的
      columnWidth(1)：胶囊字号在变形期间就是目标档，配合 --tpS 缩放，结束时不再硬跳 */
@@ -1539,11 +1557,13 @@ function renderList(){
   }
 
   let html = '<div class="lv-cols">';
-  cols.forEach(({ d, s, list }) => {
+  cols.forEach(({ d, list }) => {
+    const hp = headParts(d, morphGhosts && d !== state.selDate);
     html += '<section class="lv-col' + (d === today ? ' is-today' : '') + (d === state.selDate ? ' is-sel' : '') + '" data-date="' + d + '">' +
       '<div class="lv-head">' +
-        '<span class="lv-date"' + (dateTp !== 1 ? ' style="--tpS:' + dateTp.toFixed(4) + '"' : '') + '>' + (s.getMonth()+1) + '月' + s.getDate() + '日</span>' +
-        '<span class="lv-dow"' + (dowTp !== 1 ? ' style="--tpS:' + dowTp.toFixed(4) + '"' : '') + '>' + DAYNAME[s.getDay()] + '</span>' +
+        '<span class="lv-date"' + (dateTp !== 1 ? ' style="--tpS:' + dateTp.toFixed(4) + '"' : '') + '>' + hp.left + '</span>' +
+        '<span class="lv-meta"><span class="lv-dow"' + (dowTp !== 1 ? ' style="--tpS:' + dowTp.toFixed(4) + '"' : '') + '>' + hp.dow + '</span>' +
+        (hp.rel ? '<span class="lv-rel"' + (dowTp !== 1 ? ' style="--tpS:' + dowTp.toFixed(4) + '"' : '') + '>' + hp.rel + '</span>' : '') + '</span>' +
       '</div>';
     for(let r = 0; r < rows; r++){
       html += r < list.length
@@ -1610,6 +1630,37 @@ function listClearMarks(){
   document.querySelectorAll('.lv-row.drop-before,.lv-row.drop-after')
     .forEach(r => r.classList.remove('drop-before','drop-after'));
   document.querySelectorAll('.lv-col.drop-on').forEach(c => c.classList.remove('drop-on'));
+  /* 清掉上一次让位留下的位移 */
+  document.querySelectorAll('.lv-row[data-id]').forEach(r => r.style.transform = '');
+}
+
+/* 拖动时让目标列的其他行实时让位，空出落点那一行，形成「挤走」效果。
+   同列上下拖：被拖行原位半透明占位不动，它和落点之间的行整体平移一个行高；
+   跨列换天：目标列落点及之后的行下移一个行高，空出落点位置。 */
+function listShift(hit){
+  if(!lvDrag) return;
+  const taskRows = [...hit.col.querySelectorAll('.lv-row[data-id]')];
+  if(!taskRows.length) return;
+  const rowH = lvDrag.row.offsetHeight;
+  const to = Math.min(hit.index, taskRows.length);   /* 落在空行区就顶到最后一个任务行之后 */
+
+  if(hit.date === lvDrag.date){
+    /* 同列上下换序：中间行让位 */
+    const from = lvDrag.domIndex;
+    let t = to;
+    if(t > from) t--;   /* 被拖行自身占的那一格不算 */
+    if(t === from) return;
+    const dir = t < from ? 1 : -1;   /* 往上拖 → 中间行下移；往下拖 → 中间行上移 */
+    const lo = Math.min(from, t), hi = Math.max(from, t);
+    taskRows.forEach((r, i) => {
+      r.style.transform = (i >= lo && i <= hi && i !== from) ? 'translateY(' + (dir * rowH) + 'px)' : '';
+    });
+  }else{
+    /* 跨列换天：落点及之后的行下移让位 */
+    taskRows.forEach((r, i) => {
+      r.style.transform = (i >= to) ? 'translateY(' + rowH + 'px)' : '';
+    });
+  }
 }
 
 /* 画出落点那条线 */
@@ -1621,6 +1672,7 @@ function listMark(x, y){
   const taskRows = hit.col.querySelectorAll('.lv-row[data-id]');
   if(hit.index < hit.rows.length) hit.rows[hit.index].classList.add('drop-before');
   else if(taskRows.length) taskRows[taskRows.length - 1].classList.add('drop-after');
+  listShift(hit);
   return hit;
 }
 
